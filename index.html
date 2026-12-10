@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090d">
+  <title>TikTok Floating Hub</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09090d;
+      --panel: #14141b;
+      --panel2: #1d1d27;
+      --text: #f7f7fb;
+      --muted: #a5a5b3;
+      --line: #30303b;
+      --pink: #fe2c55;
+      --cyan: #25f4ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: radial-gradient(circle at 50% -15%, #29202d 0, var(--bg) 48%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(100%, 720px); margin: 0 auto; padding: 18px 14px 50px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .logo {
+      display:grid; place-items:center; width:42px; height:42px; border-radius:13px;
+      background:#08080b; font-size:25px; font-weight:900;
+      text-shadow: 2px 1px 0 var(--cyan), -2px -1px 0 var(--pink);
+      border:1px solid #383842;
+    }
+    h1 { margin:0; font-size:20px; letter-spacing:-.5px; }
+    .sub { color:var(--muted); font-size:12px; margin-top:2px; }
+    .pill { border:1px solid var(--line); background:var(--panel); color:var(--muted); padding:7px 10px; border-radius:999px; font-size:11px; }
+    .panel { background:rgba(20,20,27,.94); border:1px solid var(--line); border-radius:17px; padding:14px; margin-bottom:14px; }
+    .section-title { font-size:14px; font-weight:750; margin:0 0 10px; }
+    .add-row { display:flex; gap:8px; }
+    input {
+      min-width:0; width:100%; color:var(--text); background:#0c0c12;
+      border:1px solid #393946; border-radius:11px; padding:12px;
+      outline:none;
+    }
+    input:focus { border-color:var(--cyan); }
+    .btn {
+      border:0; border-radius:11px; padding:11px 14px; color:#08080c;
+      background:linear-gradient(110deg,var(--cyan),#9af7ef); font-weight:800; white-space:nowrap;
+    }
+    .btn.secondary { background:var(--panel2); color:var(--text); border:1px solid var(--line); }
+    .hint { color:var(--muted); font-size:11px; line-height:1.5; margin:9px 1px 0; }
+    .toolbar { display:flex; gap:9px; align-items:center; margin:14px 0; }
+    .toolbar input { flex:1; }
+    .count { color:var(--muted); font-size:11px; white-space:nowrap; }
+    .feed { display:grid; gap:14px; }
+    .video-card { overflow:hidden; background:var(--panel); border:1px solid var(--line); border-radius:17px; }
+    .video-top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 13px; }
+    .video-name { font-size:13px; font-weight:750; overflow-wrap:anywhere; }
+    .video-id { font-size:10px; color:var(--muted); margin-top:3px; }
+    .frame-wrap { width:min(100%, 390px); margin:0 auto; background:#050507; aspect-ratio:9/16; max-height: min(75vh, 690px); }
+    .frame-wrap iframe { display:block; width:100%; height:100%; border:0; }
+    .video-actions { display:flex; align-items:center; gap:9px; padding:11px 12px 13px; }
+    .action {
+      border:1px solid var(--line); background:var(--panel2); color:var(--text);
+      border-radius:10px; padding:9px 11px; font-size:12px; font-weight:700;
+    }
+    .action.like { color:#ff6682; }
+    .action.liked { color:#fff; background:#692036; border-color:#a33b59; }
+    .action.remove { margin-left:auto; color:#ff9aaa; }
+    .empty { text-align:center; padding:35px 18px; color:var(--muted); border:1px dashed #41414d; border-radius:16px; }
+    .empty strong { display:block; color:var(--text); margin-bottom:6px; }
+    footer { color:#777784; font-size:10px; line-height:1.6; text-align:center; margin:22px 10px 0; }
+    .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#f7f7fb; color:#111; padding:10px 14px; border-radius:10px; font-size:12px; font-weight:700; opacity:0; pointer-events:none; transition:opacity .2s; z-index:5; max-width:90vw; }
+    .toast.show { opacity:1; }
+    @media (max-width:420px) {
+      .app { padding:14px 10px 35px; }
+      .add-row { flex-direction:column; }
+      .add-row .btn { width:100%; }
+      .pill { display:none; }
+      .frame-wrap { width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">♪</div>
+        <div>
+          <h1>TikTok Floating Hub</h1>
+          <div class="sub">Your personal video list</div>
+        </div>
+      </div>
+      <span class="pill">V1 · Local likes</span>
+    </header>
+
+    <section class="panel">
+      <h2 class="section-title">Add a TikTok video</h2>
+      <form id="addForm">
+        <div class="add-row">
+          <input id="videoInput" type="url" inputmode="url" placeholder="Paste a TikTok video link…" autocomplete="off" required>
+          <button class="btn" type="submit">＋ Add video</button>
+        </div>
+      </form>
+      <p class="hint">Paste a public TikTok video URL, such as a link containing <b>/video/</b> followed by its number. Short links may need to be opened in a browser first, then copy the full address.</p>
+    </section>
+
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="Search your saved videos…" aria-label="Search saved videos">
+      <span class="count" id="countLabel">0 videos</span>
+    </div>
+
+    <section id="feed" class="feed" aria-live="polite">
+      <div class="empty"><strong>Your feed is empty</strong>Add a TikTok video link above to get started.</div>
+    </section>
+
+    <footer>
+      This is an independent fan-made viewer and is not affiliated with TikTok or Roblox.
+      Likes in this page are saved locally on this device only. They do not send likes to TikTok.
+      Video playback is provided by TikTok's official embedded player and may be unavailable for private, removed, or restricted posts.
+    </footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "tiktokFloatingHub.v1.videos";
+      const addForm = document.getElementById("addForm");
+      const videoInput = document.getElementById("videoInput");
+      const searchInput = document.getElementById("searchInput");
+      const feed = document.getElementById("feed");
+      const countLabel = document.getElementById("countLabel");
+      const toastEl = document.getElementById("toast");
+
+      let videos = loadVideos();
+      let toastTimer;
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      function loadVideos() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(item =>
+            item && typeof item.id === "string" &&
+            /^\d{15,22}$/.test(item.id) &&
+            typeof item.url === "string"
+          );
+        } catch {
+          return [];
+        }
+      }
+
+      function saveVideos() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(videos));
+        } catch {
+          showToast("Could not save: device storage may be full.");
+        }
+      }
+
+      function getVideoId(rawUrl) {
+        let url;
+        try { url = new URL(rawUrl); } catch { return null; }
+
+        const host = url.hostname.toLowerCase().replace(/^www\./, "");
+        const allowedHosts = ["tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"];
+        if (!allowedHosts.includes(host)) return null;
+
+        const match = url.pathname.match(/\/video\/(\d{15,22})/);
+        if (match) return match[1];
+
+        const playerMatch = url.pathname.match(/\/player\/v1\/(\d{15,22})/);
+        if (playerMatch) return playerMatch[1];
+
+        return null;
+      }
+
+      function safeTikTokUrl(id) {
+        return "https://www.tiktok.com/@_/video/" + encodeURIComponent(id);
+      }
+
+      function addVideo(rawUrl) {
+        const id = getVideoId(rawUrl.trim());
+        if (!id) {
+          showToast("That link isn't recognized. Use a full TikTok video URL.");
+          return;
+        }
+        if (videos.some(video => video.id === id)) {
+          showToast("This video is already in your feed.");
+          return;
+        }
+
+        videos.unshift({
+          id,
+          url: safeTikTokUrl(id),
+          liked: false,
+          addedAt: Date.now()
+        });
+        saveVideos();
+        render();
+        videoInput.value = "";
+        showToast("Video added to your feed.");
+      }
+
+      function makeButton(label, className, onClick) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = className;
+        button.textContent = label;
+        button.addEventListener("click", onClick);
+        return button;
+      }
+
+      function render() {
+        const query = searchInput.value.trim().toLowerCase();
+        const filtered = videos.filter(video => video.id.toLowerCase().includes(query));
+        countLabel.textContent = videos.length + (videos.length === 1 ? " video" : " videos");
+        feed.replaceChildren();
+
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          const strong = document.createElement("strong");
+          strong.textContent = videos.length ? "No matching videos" : "Your feed is empty";
+          const detail = document.createElement("span");
+          detail.textContent = videos.length ? "Try searching with another video ID." : "Add a TikTok video link above to get started.";
+          empty.append(strong, detail);
+          feed.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(video => {
+          const card = document.createElement("article");
+          card.className = "video-card";
+
+          const top = document.createElement("div");
+          top.className = "video-top";
+          const titleWrap = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "video-name";
+          title.textContent = "TikTok video";
+          const id = document.createElement("div");
+          id.className = "video-id";
+          id.textContent = "Video ID: " + video.id;
+          titleWrap.append(title, id);
+          top.append(titleWrap, makeButton("Open ↗", "action", () => {
+            window.open(video.url, "_blank", "noopener,noreferrer");
+          }));
+
+          const frameWrap = document.createElement("div");
+          frameWrap.className = "frame-wrap";
+          const frame = document.createElement("iframe");
+          frame.src = "https://www.tiktok.com/player/v1/" + encodeURIComponent(video.id) + "?controls=1&description=1&music_info=1";
+          frame.title = "TikTok video " + video.id;
+          frame.loading = "lazy";
+          frame.allow = "fullscreen; encrypted-media; picture-in-picture";
+          frame.allowFullscreen = true;
+          frame.referrerPolicy = "strict-origin-when-cross-origin";
+          frameWrap.appendChild(frame);
+
+          const actions = document.createElement("div");
+          actions.className = "video-actions";
+          const likeButton = makeButton(video.liked ? "♥ Liked" : "♡ Like", "action like" + (video.liked ? " liked" : ""), () => {
+            video.liked = !video.liked;
+            saveVideos();
+            render();
+          });
+          likeButton.setAttribute("aria-pressed", String(video.liked));
+          likeButton.title = "Local visual like only; does not interact with TikTok";
+          const removeButton = makeButton("Remove", "action remove", () => {
+            videos = videos.filter(item => item.id !== video.id);
+            saveVideos();
+            render();
+            showToast("Video removed from this device.");
+          });
+          actions.append(likeButton, removeButton);
+          card.append(top, frameWrap, actions);
+          feed.appendChild(card);
+        });
+      }
+
+      addForm.addEventListener("submit", event => {
+        event.preventDefault();
+        addVideo(videoInput.value);
+      });
+      searchInput.addEventListener("input", render);
+
+      render();
+    })();
+  </script>
+</body>
+</html>
